@@ -32,7 +32,7 @@ try {
     database, max:8, connectionTimeoutMillis:5000 })
   const actualDatabase=(await testPool.query('SELECT current_database() AS name')).rows[0].name
   if(actualDatabase!==database) throw new Error('Refusing to run checks outside the temporary database')
-  for (const name of ['schema.sql', '002_users.sql', '003_queue_tokens.sql', '004_staff_permissions.sql', '005_operator_workflow.sql', '006_admin_reports.sql']) {
+  for (const name of ['schema.sql', '002_users.sql', '003_queue_tokens.sql', '004_staff_permissions.sql', '005_operator_workflow.sql', '006_admin_reports.sql', '007_archive_services.sql']) {
     await testPool.query(await readFile(new URL(name, import.meta.url), 'utf8'))
   }
   const users = (await testPool.query(`
@@ -135,6 +135,11 @@ try {
   const createdService=await invoke('POST','/api/admin/services',admin,first,{name:'Release service',description:'Check service',hours:'9–5',isOpen:true})
   check(createdService.status===200,'Admin creates service')
   const newService=createdService.body.entityId
+  const archived=await invoke('PUT','/api/admin/services/:id/archive',admin,newService,{isArchived:true})
+  check(archived.status===200&&archived.body.message.includes('hidden'),'Admin archives service')
+  check(!(await testPool.query(serviceDirectorySql)).rows.some((row)=>row.id===newService),'Archived service is hidden from visitor directory')
+  check((await invoke('GET','/api/admin/overview',admin,first)).body.services.find((row)=>row.id===newService).isArchived,'Archived service remains manageable by admin')
+  check((await invoke('PUT','/api/admin/services/:id/archive',admin,newService,{isArchived:false})).status===200,'Admin restores archived service')
   const createdCounter=await invoke('POST','/api/admin/counters',admin,first,{serviceId:newService,name:'Release counter',active:true})
   check(createdCounter.status===200,'Admin creates counter')
   check((await invoke('PUT','/api/admin/assignments',admin,first,{operatorId:operator,counterId:createdCounter.body.entityId,assigned:true})).status===200,'Admin assigns operator')
@@ -195,6 +200,9 @@ try {
   await testPool.query('UPDATE services SET is_open=FALSE WHERE id=$1',[newService])
   check((await http(`/api/queues/${newService}/join`,{method:'POST',cookie:cLogin.cookie})).status===409,'Closed service rejects new HTTP joins')
   await testPool.query('UPDATE services SET is_open=TRUE WHERE id=$1',[newService])
+  await testPool.query('UPDATE services SET is_archived=TRUE WHERE id=$1',[newService])
+  check((await http(`/api/queues/${newService}/join`,{method:'POST',cookie:cLogin.cookie})).status===404,'Archived service rejects new HTTP joins')
+  await testPool.query('UPDATE services SET is_archived=FALSE WHERE id=$1',[newService])
   await http('/api/auth/logout',{method:'POST',cookie:aLogin.cookie})
   check((await http('/api/auth/me',{cookie:aLogin.cookie})).status===401,'HTTP logout destroys server session')
   await new Promise((resolve)=>httpServer.close(resolve));httpServer=null

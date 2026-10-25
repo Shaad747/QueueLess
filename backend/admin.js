@@ -62,7 +62,7 @@ export function mountAdminRoutes(app, pool) {
   `
   app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     try {
-      const services = (await pool.query('SELECT id,name,description,opening_hours AS hours,is_open AS "isOpen" FROM services ORDER BY id')).rows
+      const services = (await pool.query('SELECT id,name,description,opening_hours AS hours,is_open AS "isOpen",is_archived AS "isArchived" FROM services ORDER BY id')).rows
       const counters = (await pool.query('SELECT c.id,c.service_id AS "serviceId",s.name AS "serviceName",c.name,c.active FROM counters c JOIN services s ON s.id=c.service_id ORDER BY c.id')).rows
       const assignments = (await pool.query(`SELECT a.counter_id AS "counterId",u.id AS "operatorId",u.name,u.email FROM counter_assignments a JOIN users u ON u.id=a.operator_id WHERE u.role='operator' ORDER BY a.counter_id,u.id`)).rows
       const today = (await pool.query('SELECT CURRENT_DATE::text AS today')).rows[0].today
@@ -100,6 +100,13 @@ export function mountAdminRoutes(app, pool) {
     const result = await client.query('UPDATE services SET name=$1,description=$2,opening_hours=$3,is_open=$4,business_date=CURRENT_DATE WHERE id=$5 RETURNING id', [text(name,100,'Name'),text(description,500,'Description'),text(hours,100,'Hours'),flag(isOpen),id])
     if (!result.rows.length) throw new AdminError(404,'Service not found.')
     return { entityId:id, message:'Service saved.', details:{ isOpen } }
+  }))
+  app.put('/api/admin/services/:id/archive', requireAdmin, (req,res) => edit(req,res,'SERVICE_ARCHIVE_UPDATED',async (client) => {
+    const id = identifier(req.params.id)
+    const isArchived = flag(req.body?.isArchived)
+    const result = await client.query('UPDATE services SET is_archived=$1 WHERE id=$2 RETURNING id',[isArchived,id])
+    if (!result.rows.length) throw new AdminError(404,'Service not found.')
+    return { entityId:id,message:isArchived?'Service archived and hidden from visitors.':'Service restored to the website.',details:{ isArchived } }
   }))
   app.post('/api/admin/counters', requireAdmin, (req,res) => edit(req,res,'COUNTER_CREATED',async (client) => {
     const { serviceId,name,active } = req.body || {}

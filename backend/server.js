@@ -262,7 +262,7 @@ app.post('/api/queues/:serviceId/join', async (req, res) => {
     await client.query('BEGIN')
 
     const serviceResult = await client.query(
-      'SELECT id, name, is_open FROM services WHERE id = $1 FOR UPDATE',
+      'SELECT id, name, is_open, is_archived FROM services WHERE id = $1 FOR UPDATE',
       [serviceId]
     )
     const service = serviceResult.rows[0]
@@ -308,6 +308,13 @@ app.post('/api/queues/:serviceId/join', async (req, res) => {
           peopleAhead: aheadResult.rows[0].people_ahead,
           issuedAt: token.issued_at,
         },
+      })
+    }
+
+    if (service.is_archived) {
+      await client.query('ROLLBACK')
+      return res.status(404).json({
+        message: 'This service is no longer available.',
       })
     }
 

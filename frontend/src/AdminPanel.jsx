@@ -52,9 +52,9 @@ function ServiceManager({ services,busy,mutate }) {
   return <div className="admin-columns"><div>
     <label htmlFor="admin-service-choice">Service to edit</label>
     <select id="admin-service-choice" value={selected} disabled={busy} onChange={(e) => setSelected(e.target.value)}>
-      <option value="new">Create a service</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.isOpen?'Open':'Closed'}</option>)}
+      <option value="new">Create a service</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.isArchived?'Archived':s.isOpen?'Open':'Closed'}</option>)}
     </select>
-    <p>Closing a service stops new joins and new calls. Existing visitors can finish service.</p>
+    <p>Closing a service stops new joins and calls. Archiving hides it from visitors while keeping its records and history. Staff can finish existing queues.</p>
   </div><ServiceEditor key={selected} service={service} busy={busy} mutate={mutate} /></div>
 }
 function ServiceEditor({ service,busy,mutate }) {
@@ -70,6 +70,11 @@ function ServiceEditor({ service,busy,mutate }) {
     <label className="admin-check"><input type="checkbox" checked={isOpen} onChange={(e)=>setOpen(e.target.checked)} disabled={busy}/>Accept visitors and allow new calls</label>
     <p>Hours are displayed as information. This switch controls whether the queue is open.</p>
     <button className="primary-button" disabled={busy}>{busy?'Saving…':'Save service'}</button>
+    {service && <button type="button" className="admin-secondary" disabled={busy} onClick={async()=>{
+      const nextArchived=!service.isArchived
+      if(nextArchived&&!window.confirm(`Archive “${service.name}”? It will disappear from the visitor website, while its history is kept.`)) return
+      await mutate(`/api/admin/services/${service.id}/archive`,'PUT',{isArchived:nextArchived})
+    }}>{service.isArchived?'Restore to website':'Archive and hide from visitors'}</button>}
   </form>
 }
 function CounterManager({ data,busy,mutate }) {

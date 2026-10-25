@@ -24,5 +24,6 @@ export const serviceDirectorySql = `
      ORDER BY v.completed_at DESC LIMIT 20
    ) recent
  ) samples ON TRUE
+ WHERE NOT s.is_archived
  ORDER BY s.id
 `

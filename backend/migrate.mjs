@@ -15,6 +15,11 @@ try {
     await client.query("INSERT INTO app_migrations(version) VALUES ('006') ON CONFLICT DO NOTHING")
     console.log('Applied 006_admin_reports.sql')
   }
+  if(!(await client.query("SELECT version FROM app_migrations WHERE version='007'")).rows.length){
+    await client.query(await readFile(new URL('007_archive_services.sql',import.meta.url),'utf8'))
+    await client.query("INSERT INTO app_migrations(version) VALUES ('007') ON CONFLICT DO NOTHING")
+    console.log('Applied 007_archive_services.sql')
+  }
   console.log('Database migrations complete.')
 } catch(error){console.error('Migration failed:',error.message || error.code || 'Database connection failed. Check Postgres.app and your database environment settings.');process.exitCode=1}
 finally{if(client){await client.query('SELECT pg_advisory_unlock(74129,3)').catch(()=>{});client.release()}await pool.end()}
