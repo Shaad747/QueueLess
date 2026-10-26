@@ -55,9 +55,9 @@ function ServiceManager({ services,busy,mutate }) {
       <option value="new">Create a service</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.isArchived?'Archived':s.isOpen?'Open':'Closed'}</option>)}
     </select>
     <p>Closing a service stops new joins and calls. Archiving hides it from visitors while keeping its records and history. Staff can finish existing queues.</p>
-  </div><ServiceEditor key={selected} service={service} busy={busy} mutate={mutate} /></div>
+  </div><ServiceEditor key={selected} service={service} busy={busy} mutate={mutate} onDeleted={()=>setSelected('new')} /></div>
 }
-function ServiceEditor({ service,busy,mutate }) {
+function ServiceEditor({ service,busy,mutate,onDeleted }) {
   const [name,setName]=useState(service?.name||'')
   const [description,setDescription]=useState(service?.description||'')
   const [hours,setHours]=useState(service?.hours||'9:00 AM – 5:00 PM')
@@ -75,6 +75,12 @@ function ServiceEditor({ service,busy,mutate }) {
       if(nextArchived&&!window.confirm(`Archive “${service.name}”? It will disappear from the visitor website, while its history is kept.`)) return
       await mutate(`/api/admin/services/${service.id}/archive`,'PUT',{isArchived:nextArchived})
     }}>{service.isArchived?'Restore to website':'Archive and hide from visitors'}</button>}
+    {service && <button type="button" className="admin-danger" disabled={busy} onClick={async()=>{
+      const confirmName=window.prompt(`Permanently delete “${service.name}” and all its queue history, visits, counters, and assignments? This cannot be undone. Type the service name exactly to confirm.`)
+      if(confirmName===null) return
+      const deleted=await mutate(`/api/admin/services/${service.id}`,'DELETE',{confirmName})
+      if(deleted) onDeleted?.()
+    }}>Delete service and all its data</button>}
   </form>
 }
 function CounterManager({ data,busy,mutate }) {

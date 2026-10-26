@@ -3,6 +3,7 @@
 .admin-tabs { justify-content:flex-start; margin:24px 0; }
 .admin-tabs button,.admin-secondary { font:inherit; color:#17624c; background:#f1f6ee; padding:10px 16px; border:1px solid #cddccd; border-radius:9px; cursor:pointer; }
 .admin-tabs button[aria-pressed=true] { color:white; background:#17624c; }
+.admin-panel .admin-danger { display:block; font:inherit; color:#9b3027; background:#fff7f5; padding:10px 16px; border:1px solid #e2b9b4; border-radius:9px; cursor:pointer; }
 .admin-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px; }
 .admin-panel label { display:block; font-weight:600; margin:14px 0 6px; }
 .admin-panel input:not([type=checkbox]),.admin-panel select,.admin-panel textarea { display:block; width:100%; border:1px solid #cddccd; background:white; border-radius:9px; padding:12px; color:#173e33; font:inherit; }

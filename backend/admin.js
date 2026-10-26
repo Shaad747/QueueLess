@@ -108,6 +108,20 @@ export function mountAdminRoutes(app, pool) {
     if (!result.rows.length) throw new AdminError(404,'Service not found.')
     return { entityId:id,message:isArchived?'Service archived and hidden from visitors.':'Service restored to the website.',details:{ isArchived } }
   }))
+  app.delete('/api/admin/services/:id', requireAdmin, (req,res) => edit(req,res,'SERVICE_DELETED',async (client) => {
+    const id = identifier(req.params.id)
+    const confirmName = text(req.body?.confirmName,100,'Confirmation name')
+    const service = (await client.query('SELECT id,name FROM services WHERE id=$1 FOR UPDATE',[id])).rows[0]
+    if (!service) throw new AdminError(404,'Service not found.')
+    if (confirmName !== service.name) throw new AdminError(400,'The service name did not match. Nothing was deleted.')
+    await client.query('DELETE FROM operator_requests WHERE counter_id IN (SELECT id FROM counters WHERE service_id=$1)',[id])
+    await client.query('DELETE FROM queue_events WHERE token_id IN (SELECT id FROM queue_tokens WHERE service_id=$1)',[id])
+    await client.query('DELETE FROM service_visits WHERE token_id IN (SELECT id FROM queue_tokens WHERE service_id=$1) OR counter_id IN (SELECT id FROM counters WHERE service_id=$1)',[id])
+    await client.query('DELETE FROM queue_tokens WHERE service_id=$1',[id])
+    await client.query('DELETE FROM daily_sequences WHERE service_id=$1',[id])
+    await client.query('DELETE FROM counters WHERE service_id=$1',[id])
+    return { entityId:id,message:`“${service.name}” and its queue records were permanently deleted.` }
+  }))
   app.post('/api/admin/counters', requireAdmin, (req,res) => edit(req,res,'COUNTER_CREATED',async (client) => {
     const { serviceId,name,active } = req.body || {}
     const id = identifier(serviceId)

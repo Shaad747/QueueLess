@@ -59,6 +59,7 @@ try {
     get(path, ...handlers) { routes.set(`GET ${path}`, handlers) },
     post(path, ...handlers) { routes.set(`POST ${path}`, handlers) },
     put(path, ...handlers) { routes.set(`PUT ${path}`, handlers) },
+    delete(path, ...handlers) { routes.set(`DELETE ${path}`, handlers) },
   }
   mountStaffRoutes(app, testPool)
   mountAdminRoutes(app, testPool)
@@ -207,6 +208,15 @@ try {
   check((await http('/api/auth/me',{cookie:aLogin.cookie})).status===401,'HTTP logout destroys server session')
   await new Promise((resolve)=>httpServer.close(resolve));httpServer=null
   await httpApp.locals.sessionStore.close();httpApp=null
+
+  const deleteService=(await invoke('POST','/api/admin/services',admin,first,{name:'Delete check service',description:'Permanent delete check',hours:'9–5',isOpen:true})).body.entityId
+  const deleteCounter=(await invoke('POST','/api/admin/counters',admin,first,{serviceId:deleteService,name:'Delete check counter',active:true})).body.entityId
+  await testPool.query('INSERT INTO queue_tokens(service_id,visitor_id,service_date,token_number) VALUES ($1,$2,CURRENT_DATE,1)',[deleteService,visitor])
+  await testPool.query('INSERT INTO daily_sequences(service_id,service_date,next_number) VALUES ($1,CURRENT_DATE,2)',[deleteService])
+  await testPool.query('INSERT INTO counter_assignments(counter_id,operator_id) VALUES ($1,$2)',[deleteCounter,operator])
+  check((await invoke('DELETE','/api/admin/services/:id',admin,deleteService,{confirmName:'wrong name'})).status===400,'Permanent deletion requires exact service name')
+  check((await invoke('DELETE','/api/admin/services/:id',admin,deleteService,{confirmName:'Delete check service'})).status===200,'Admin permanently deletes service')
+  check(!(await testPool.query('SELECT id FROM services WHERE id=$1',[deleteService])).rows.length&&!(await testPool.query('SELECT id FROM counters WHERE service_id=$1',[deleteService])).rows.length&&!(await testPool.query('SELECT id FROM queue_tokens WHERE service_id=$1',[deleteService])).rows.length&&!(await testPool.query('SELECT service_id FROM daily_sequences WHERE service_id=$1',[deleteService])).rows.length,'Permanent deletion removes service and dependent records')
 
   // Representative local dataset: 100 extra users and 1,000 historical tokens.
   await testPool.query("INSERT INTO users(name,email,password_hash) SELECT 'Load user '||n,'load-'||n||'@check.invalid','unused' FROM generate_series(1,100) n")
