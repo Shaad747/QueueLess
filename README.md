@@ -1,4 +1,4 @@
-# QueueLess
+# QueueLess   
 
 A campus queue application built with React, Node.js/Express and PostgreSQL. Visitors join and track queues; operators handle assigned counters; administrators manage services, counters, roles, assignments and daily reports. The built app includes a manifest, home-screen icons and a public offline page for installation on iPhone and Android.
 
