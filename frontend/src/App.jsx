@@ -417,7 +417,7 @@ function App() {
       <header className="site-header">
         <a className="brand" href="#top" aria-label="QueueLess home">
           <span className="brand-mark">Q</span>
-          <span>QueueLess</span>
+          <span>QueueLess<small>By PunithHub</small></span>
         </a>
 
         <nav className="main-nav" aria-label="Main navigation">
@@ -766,8 +766,8 @@ function App() {
       </main>
 
       <footer className="site-footer">
-        <span>QueueLess</span>
-        <span>Campus services, made easier.</span>
+        <span>QueueLess · <a href="https://punithhub.onrender.com/">By PunithHub</a></span>
+        <span>Created & maintained by <a href="https://github.com/Shaad747/QueueLess">Shaad</a> · In collaboration with PunithHub</span>
       </footer>
     </>
   )

@@ -140,3 +140,13 @@ References: [PWA installation requirements](https://developer.mozilla.org/en-US/
 ## Project team
 
 - [Ariyaan-Sadiq](https://github.com/Ariyaan-Sadiq)
+
+## PunithHub demo experience
+
+QueueLess is created and maintained by Shaad, in collaboration with PunithHub. The app, visitor/staff/admin shell, installed-app metadata, and offline screen display **By PunithHub**.
+
+The default landing page offers a name-only demo. Visitors can join/cancel tokens; the Operator view can call, start, complete or mark a no-show; the Admin view can pause/reopen services and inspect sample reports and activity. Demo state is isolated in sessionStorage for the current browser tab. It never calls live queue APIs or grants real staff permissions. Reset clears sample activity; Exit returns to the welcome screen. Storage being unavailable does not prevent an in-memory demo.
+
+Choose **Real account** for the existing email/password login and live queues. A direct `/?mode=live#account` link opens that flow. `/?name=Punith` prefills the demo name only; URL values cannot authenticate a real account. Daylight/Midnight theme selection is remembered locally.
+
+Frontend checks: `cd frontend`, then `npm ci`, `npm test`, `npm run lint`, `npm run build`. The existing Docker build deploys these assets without database migrations for this feature.

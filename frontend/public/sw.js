@@ -1,5 +1,5 @@
 // Cache only public offline/help assets. Never store API, account, or token data.
-const CACHE = 'queueless-public-v1'
+const CACHE = 'queueless-public-v2-punithhub'
 const PUBLIC = ['/offline.html','/offline.css','/app-192.png','/app-512.png','/apple-touch-icon.png']
 self.addEventListener('install',(event)=>{
   event.waitUntil(caches.open(CACHE).then((cache)=>cache.addAll(PUBLIC)).then(()=>self.skipWaiting()))

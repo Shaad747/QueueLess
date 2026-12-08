@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "QueueLess Campus Services",
+  "name": "QueueLess · By PunithHub",
   "short_name": "QueueLess",
-  "description": "Join campus service queues and follow your turn.",
+  "description": "QueueLess by PunithHub. Try the demo or join campus service queues and follow your turn.",
   "lang": "en",
   "start_url": "/",
   "scope": "/",
